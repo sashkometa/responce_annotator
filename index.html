@@ -1,0 +1,1047 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Audience Response Annotator · Prototype</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+body{margin:0;background:#8f98b2}
+button{font-family:inherit}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent,#d4522a);outline-offset:2px}
+.hov:hover{background:#eef1f6}
+input.scrub{-webkit-appearance:none;appearance:none;background:transparent;position:absolute;inset:0;width:100%;height:100%;margin:0;cursor:col-resize;z-index:1}
+input.scrub::-webkit-slider-runnable-track{background:transparent;height:100%}
+input.scrub::-webkit-slider-thumb{-webkit-appearance:none;width:2px;height:100%;background:transparent}
+input.scrub::-moz-range-track{background:transparent;height:100%}
+input.scrub::-moz-range-thumb{width:2px;height:100%;background:transparent;border:0}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script type="text/x-template" id="tpl">
+<div style="--accent: {{ accent }}; position:relative; min-height:1480px; box-sizing:border-box; padding:28px; background:#8f98b2; font-family:'Inter Tight','Inter',system-ui,sans-serif; font-size:14px; color:#1b2236;">
+<div style="box-sizing:border-box; background:#e8ebef; border-radius:40px; padding:32px 36px 40px;">
+
+  <!-- Top nav -->
+  <header style="display:flex; flex-wrap:wrap; align-items:center; gap:14px 44px; margin-bottom:28px;">
+    <div style="display:flex; align-items:center; gap:10px;">
+      <div style="width:40px; height:40px; border-radius:50%; background:var(--accent); display:flex; align-items:center; justify-content:center;"><svg width="22" height="22" viewBox="0 0 28 28" aria-hidden="true"><path d="M5 15 Q9 8 14 14 T23 13" style="fill:none;stroke:#ffffff;stroke-width:2.2;stroke-linecap:round"></path></svg></div>
+      <span style="font-size:16px; font-weight:600; letter-spacing:0.01em;">Response Annotator</span>
+    </div>
+    <nav style="display:flex; align-items:center; gap:32px; flex:1 1 auto; font-size:15px; color:#5d6882;">
+      <span aria-current="page" style="color:#1b2236; padding:6px 0; border-bottom:2px solid #1f2a44;">Review</span>
+      <span>Sessions</span>
+      <span>Labeling</span>
+      <span>Models</span>
+    </nav>
+    <div style="display:flex; align-items:center; gap:12px;">
+      <span style="font-size:12px; font-weight:500; color:#5d6882; background:#f4f6f9; border-radius:99px; padding:8px 14px;">Demo data</span>
+      <button onClick="{{ exportLabels }}" style="height:44px; padding:0 22px; border-radius:99px; border:0; background:#1f2a44; color:#ffffff; font-size:14px; font-weight:500; cursor:pointer;">Export labels</button>
+    </div>
+  </header>
+
+  <div style="display:flex; flex-wrap:wrap; gap:28px; align-items:flex-start;">
+
+    <!-- LEFT -->
+    <section style="flex:999 1 640px; min-width:0; display:flex; flex-direction:column; gap:28px;">
+
+      <!-- Video review -->
+      <div style="background:#ffffff; border-radius:32px; padding:28px; box-shadow:0 20px 44px rgba(31,42,68,0.07);">
+        <div style="display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:20px;">
+          <div>
+            <div style="display:flex; align-items:center; gap:14px;">
+              <div style="width:44px; height:44px; border-radius:12px; background:#eef0f4; display:flex; align-items:center; justify-content:center;"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><rect x="3" y="5" width="16" height="12" rx="3" style="fill:none;stroke:#1f2a44;stroke-width:1.6"></rect><path d="M9.5 8.5 13.5 11 9.5 13.5Z" style="fill:#1f2a44"></path></svg></div>
+              <div style="font-size:34px; font-weight:400; letter-spacing:-0.02em;">Video review</div>
+            </div>
+            <div style="margin-top:10px; font-size:15px; color:#5d6882; max-width:520px;">Content and viewer reaction on one clock, with sensor traces aligned below. AXO-30 &amp; Spektrum · Phase 1 PoC.</div>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px; border:1px solid #dfe3ea; border-radius:99px; padding:10px 18px; font-size:14px;">Scene {{ scene.id }} · {{ scene.name }}</div>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; gap:20px;">
+          <!-- content -->
+          <div style="flex:1 1 300px; min-width:0;">
+            <div style="position:relative; aspect-ratio:16/9; border-radius:24px; overflow:hidden; background:{{ scene.bg }};">
+              <sc-for list="{{ blobs }}" as="b" hint-placeholder-count="4">
+                <div style="position:absolute; left:{{ b.left }}%; top:{{ b.top }}%; width:{{ b.size }}px; height:{{ b.size }}px; border-radius:50%; background:rgba(255,255,255,0.09); filter:blur(18px);"></div>
+              </sc-for>
+              <svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style="position:absolute; inset:0; width:100%; height:100%;">
+                <ellipse cx="160" cy="205" rx="90" ry="150" style="fill:none;stroke:rgba(255,255,255,0.14)"></ellipse>
+                <ellipse cx="160" cy="205" rx="170" ry="150" style="fill:none;stroke:rgba(255,255,255,0.12)"></ellipse>
+                <ellipse cx="160" cy="205" rx="260" ry="150" style="fill:none;stroke:rgba(255,255,255,0.10)"></ellipse>
+                <line x1="160" y1="0" x2="160" y2="180" style="stroke:rgba(255,255,255,0.08)"></line>
+                <line x1="0" y1="90" x2="320" y2="90" style="stroke:rgba(255,255,255,0.08)"></line>
+              </svg>
+              <div style="position:absolute; left:14px; top:14px; font-size:11px; font-weight:500; letter-spacing:0.06em; color:#ffffff; background:rgba(255,255,255,0.18); border-radius:99px; padding:5px 12px;">360° DOME FEED</div>
+              <sc-if value="{{ hasActive }}" hint-placeholder-val="{{ true }}">
+                <div style="position:absolute; right:14px; top:14px; background:#ffffff; color:#1f2a44; font-size:12px; font-weight:600; padding:5px 12px; border-radius:99px;">{{ activeText }}</div>
+              </sc-if>
+              <div style="position:absolute; left:18px; bottom:16px; color:#ffffff;">
+                <div style="font-size:11px; font-weight:500; letter-spacing:0.08em; opacity:0.85;">SCENE {{ scene.id }}</div>
+                <div style="font-size:22px; font-weight:500; letter-spacing:-0.01em;">{{ scene.name }}</div>
+              </div>
+            </div>
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 4px 0; min-height:44px;">
+              <div><span style="font-size:14px; font-weight:500;">Content on dome</span> <span style="font-size:13px; color:#5d6882;">· synced to session clock</span></div>
+              <span style="font-family:'JetBrains Mono',monospace; font-size:13px; color:#5d6882;">{{ timeStr }}</span>
+            </div>
+          </div>
+
+          <!-- viewer -->
+          <div style="flex:1 1 300px; min-width:0;">
+            <div style="position:relative; aspect-ratio:16/9; border-radius:24px; overflow:hidden; background:#0a0d14;">
+              <svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Schematic of the viewer with pose, face and gaze tracking overlays" style="position:absolute; inset:0; width:100%; height:100%;">
+                <rect x="0" y="0" width="320" height="180" style="fill:#0d121d"></rect>
+                <ellipse cx="160" cy="190" rx="190" ry="110" style="fill:#121a2c"></ellipse>
+                <rect x="92" y="62" width="136" height="140" rx="22" style="fill:#161f35"></rect>
+                <g style="transform: translate({{ shake }}px, 0px)">
+                  <path d="M92 182 C96 150 122 140 160 140 C198 140 224 150 228 182 Z" style="fill:#1e2840"></path>
+                  <rect x="152" y="100" width="16" height="44" rx="6" style="fill:#1e2840"></rect>
+                  <circle cx="{{ head.cx }}" cy="78" r="23" style="fill:#273352"></circle>
+                  <sc-if value="{{ ovPose }}" hint-placeholder-val="{{ true }}">
+                    <g>
+                      <line x1="104" y1="148" x2="216" y2="148" style="stroke:#ff8a5c;stroke-width:1.5"></line>
+                      <line x1="160" y1="104" x2="160" y2="148" style="stroke:#ff8a5c;stroke-width:1.5"></line>
+                      <line x1="160" y1="104" x2="{{ head.cx }}" y2="96" style="stroke:#ff8a5c;stroke-width:1.5"></line>
+                      <line x1="104" y1="148" x2="116" y2="182" style="stroke:#ff8a5c;stroke-width:1.5"></line>
+                      <line x1="216" y1="148" x2="204" y2="182" style="stroke:#ff8a5c;stroke-width:1.5"></line>
+                      <circle cx="104" cy="148" r="3" style="fill:#ff8a5c"></circle>
+                      <circle cx="216" cy="148" r="3" style="fill:#ff8a5c"></circle>
+                      <circle cx="160" cy="104" r="3" style="fill:#ff8a5c"></circle>
+                      <circle cx="160" cy="148" r="3" style="fill:#ff8a5c"></circle>
+                    </g>
+                  </sc-if>
+                  <sc-if value="{{ ovFace }}" hint-placeholder-val="{{ true }}">
+                    <g>
+                      <sc-for list="{{ landmarks }}" as="p" hint-placeholder-count="16">
+                        <circle cx="{{ p.x }}" cy="{{ p.y }}" r="1.6" style="fill:#ffe08a"></circle>
+                      </sc-for>
+                    </g>
+                  </sc-if>
+                  <sc-if value="{{ ovGaze }}" hint-placeholder-val="{{ true }}">
+                    <line x1="{{ head.cx }}" y1="74" x2="{{ head.gx }}" y2="74" style="stroke:#8fb2ff;stroke-width:1.5;stroke-dasharray:3 3"></line>
+                  </sc-if>
+                </g>
+              </svg>
+              <div style="position:absolute; left:14px; top:14px; font-size:11px; font-weight:500; letter-spacing:0.06em; color:#ffffff; background:rgba(255,255,255,0.14); border-radius:99px; padding:5px 12px;">VIEWER CAM</div>
+              <sc-if value="{{ hasActive }}" hint-placeholder-val="{{ true }}">
+                <div style="position:absolute; left:50%; top:14px; transform:translateX(-50%); background:#ffffff; color:#1f2a44; font-size:12px; font-weight:600; padding:5px 12px; border-radius:99px;">{{ activeText }}</div>
+              </sc-if>
+              <div style="position:absolute; right:14px; top:12px; display:flex; align-items:center; gap:8px; background:rgba(255,255,255,0.14); border-radius:99px; padding:5px 12px; color:#ffffff;">
+                <span style="width:8px; height:8px; border-radius:50%; background:#ff8a5c; opacity:{{ beat }};"></span>
+                <span style="font-family:'JetBrains Mono',monospace; font-size:12px;">{{ hrNow }} bpm</span>
+              </div>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding-top:10px; min-height:44px;">
+              <span style="font-size:14px; font-weight:500; margin-right:4px;">Viewer</span>
+              <sc-for list="{{ overlays }}" as="o" hint-placeholder-count="3">
+                <button aria-pressed="{{ o.pressed }}" onClick="{{ o.toggle }}" style="height:44px; padding:0 16px; border-radius:99px; border:0; background:{{ o.bg }}; color:{{ o.color }}; font-size:13px; font-weight:500; cursor:pointer;">{{ o.name }}</button>
+              </sc-for>
+            </div>
+          </div>
+        </div>
+
+        <!-- transport -->
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:12px 18px; margin-top:20px; padding-top:20px; border-top:1px solid #e6e9ef;">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <button class="hov" aria-label="Previous flagged segment" onClick="{{ prevFlag }}" style="width:48px; height:48px; border-radius:50%; border:0; background:#f1f3f7; cursor:pointer; display:flex; align-items:center; justify-content:center;">
+              <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M12 3 6 8l6 5M4 3v10" style="fill:none;stroke:#1f2a44;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round"></path></svg>
+            </button>
+            <button aria-label="Play or pause" onClick="{{ togglePlay }}" style="width:56px; height:56px; border-radius:50%; border:0; background:#1f2a44; cursor:pointer; display:flex; align-items:center; justify-content:center;">
+              <sc-if value="{{ isPlaying }}" hint-placeholder-val="{{ false }}">
+                <svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="2" width="3.5" height="12" rx="1" style="fill:#ffffff"></rect><rect x="9.5" y="2" width="3.5" height="12" rx="1" style="fill:#ffffff"></rect></svg>
+              </sc-if>
+              <sc-if value="{{ isPaused }}" hint-placeholder-val="{{ true }}">
+                <svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" style="fill:#ffffff"></path></svg>
+              </sc-if>
+            </button>
+            <button class="hov" aria-label="Next flagged segment" onClick="{{ nextFlag }}" style="width:48px; height:48px; border-radius:50%; border:0; background:#f1f3f7; cursor:pointer; display:flex; align-items:center; justify-content:center;">
+              <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3l6 5-6 5M12 3v10" style="fill:none;stroke:#1f2a44;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round"></path></svg>
+            </button>
+          </div>
+          <div style="font-family:'JetBrains Mono',monospace; font-size:18px; font-weight:500;">{{ timeStr }} <span style="color:#5d6882;">/ {{ durStr }}</span></div>
+          <div style="display:flex; align-items:center; gap:4px; background:#f1f3f7; border-radius:99px; padding:4px;">
+            <sc-for list="{{ speeds }}" as="sp" hint-placeholder-count="3">
+              <button aria-pressed="{{ sp.pressed }}" onClick="{{ sp.pick }}" style="height:44px; min-width:52px; padding:0 14px; border-radius:99px; border:0; background:{{ sp.bg }}; color:{{ sp.color }}; font-size:13px; font-weight:500; cursor:pointer;">{{ sp.label }}</button>
+            </sc-for>
+          </div>
+          <div style="flex:1 1 20px;"></div>
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px 16px; font-size:13px; color:#5d6882;">
+            <sc-for list="{{ legend }}" as="lg" hint-placeholder-count="4">
+              <span style="display:flex; align-items:center; gap:7px;"><span style="width:10px; height:10px; border-radius:50%; background:{{ lg.color }};"></span>{{ lg.name }}</span>
+            </sc-for>
+          </div>
+        </div>
+      </div>
+
+      <!-- Signals timeline -->
+      <div style="background:#ffffff; border-radius:32px; padding:28px; box-shadow:0 20px 44px rgba(31,42,68,0.07);">
+        <div style="display:flex; align-items:center; gap:14px;">
+          <div style="width:44px; height:44px; border-radius:12px; background:#eef0f4; display:flex; align-items:center; justify-content:center;"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M3 14 7 9l4 4 4-7 4 5" style="fill:none;stroke:#1f2a44;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round"></path></svg></div>
+          <div style="font-size:34px; font-weight:400; letter-spacing:-0.02em;">Signals timeline</div>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:12px 24px; margin-top:10px;">
+          <div style="font-size:15px; color:#5d6882; max-width:620px;">Pulse, skin conductance, motion and head orientation aligned to the video. Shaded bands mark auto-flagged segments for review.</div>
+          <button aria-expanded="{{ legendOpen }}" aria-controls="timeline-legend" onClick="{{ toggleLegend }}" style="flex:none; display:flex; align-items:center; gap:10px; height:44px; padding:0 18px; border-radius:99px; border:0; background:#f1f3f7; color:#1b2236; font-size:14px; font-weight:500; cursor:pointer;">
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" style="fill:none;stroke:#1f2a44;stroke-width:1.4"></circle><path d="M8 7.2v4M8 4.9v.1" style="fill:none;stroke:#1f2a44;stroke-width:1.6;stroke-linecap:round"></path></svg>
+            Legend
+            <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" style="transform: rotate({{ chevRot }}deg);"><path d="M3 5.2 7 9l4-3.8" style="fill:none;stroke:#1f2a44;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round"></path></svg>
+          </button>
+        </div>
+        <sc-if value="{{ legendOpen }}" hint-placeholder-val="{{ false }}">
+          <div id="timeline-legend" style="margin-top:16px; box-sizing:border-box; background:#f4f6f9; border-radius:24px; padding:20px 24px; display:flex; flex-wrap:wrap; gap:22px 40px;">
+
+            <div style="flex:1 1 240px; min-width:0; display:flex; flex-direction:column; gap:8px;">
+              <div style="font-size:12px; font-weight:600; letter-spacing:0.06em; color:#5d6882;">FLAGGED SEGMENTS</div>
+              <div style="display:flex; align-items:center; gap:12px; min-height:30px; font-size:13px;">
+                <span style="flex:none; width:36px; height:24px; box-sizing:border-box; border-radius:99px; border:1.5px dashed #c94a22; background:#ffffff; color:#c94a22; display:flex; align-items:center; justify-content:center; font-family:'JetBrains Mono',monospace; font-size:11px; font-weight:600;">2</span>
+                <span>Needs a label</span>
+              </div>
+              <div style="display:flex; align-items:center; gap:12px; min-height:30px; font-size:13px;">
+                <span style="flex:none; width:36px; height:24px; box-sizing:border-box; border-radius:99px; background:#6c93d1; color:#1f2a44; display:flex; align-items:center; justify-content:center; font-family:'JetBrains Mono',monospace; font-size:11px; font-weight:600;">1</span>
+                <span>Labeled, filled with the label colour</span>
+              </div>
+              <div style="display:flex; align-items:center; gap:12px; min-height:30px; font-size:13px;">
+                <span style="flex:none; width:36px; height:24px; box-sizing:border-box; border-radius:99px; background:#1f2a44; color:#ffffff; display:flex; align-items:center; justify-content:center; font-family:'JetBrains Mono',monospace; font-size:11px; font-weight:600;">6</span>
+                <span>Queued for interview</span>
+              </div>
+              <div style="display:flex; align-items:center; gap:12px; min-height:30px; font-size:13px;">
+                <span style="flex:none; width:36px; height:24px; box-sizing:border-box; border-radius:99px; border:1.5px dashed #c94a22; background:#ffffff; color:#c94a22; box-shadow:0 0 0 2px #f4f6f9, 0 0 0 4px var(--accent); display:flex; align-items:center; justify-content:center; font-family:'JetBrains Mono',monospace; font-size:11px; font-weight:600;">7</span>
+                <span>Selected segment, shown in the panel on the right</span>
+              </div>
+              <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px 14px; padding-top:4px; font-size:13px; color:#5d6882;">
+                <sc-for list="{{ legend }}" as="lg" hint-placeholder-count="4">
+                  <span style="display:flex; align-items:center; gap:7px;"><span style="width:10px; height:10px; border-radius:50%; background:{{ lg.color }};"></span>{{ lg.name }}</span>
+                </sc-for>
+              </div>
+            </div>
+
+            <div style="flex:1 1 240px; min-width:0; display:flex; flex-direction:column; gap:8px;">
+              <div style="font-size:12px; font-weight:600; letter-spacing:0.06em; color:#5d6882;">SIGNALS</div>
+              <sc-for list="{{ legendSignals }}" as="sg" hint-placeholder-count="4">
+                <div style="display:flex; align-items:center; gap:12px; min-height:30px; font-size:13px;">
+                  <span style="flex:none; width:36px; height:0; border-top:3px solid {{ sg.color }}; border-radius:99px;"></span>
+                  <span><span style="font-weight:600;">{{ sg.name }}</span> <span style="color:#5d6882;">· {{ sg.desc }}</span></span>
+                </div>
+              </sc-for>
+            </div>
+
+            <div style="flex:1 1 240px; min-width:0; display:flex; flex-direction:column; gap:8px;">
+              <div style="font-size:12px; font-weight:600; letter-spacing:0.06em; color:#5d6882;">READING THE CHART</div>
+              <div style="display:flex; align-items:center; gap:12px; min-height:30px; font-size:13px;">
+                <span style="flex:none; width:36px; height:24px; box-sizing:border-box; border-radius:6px; background:#e7eaf0; display:flex; align-items:center; justify-content:center;"><span style="width:14px; height:24px; background:rgba(212,82,42,0.22);"></span></span>
+                <span>Shaded band: the window that triggered a flag</span>
+              </div>
+              <div style="display:flex; align-items:center; gap:12px; min-height:30px; font-size:13px;">
+                <span style="flex:none; width:36px; height:24px; display:flex; align-items:center; justify-content:center;"><svg width="12" height="24" viewBox="0 0 12 24" aria-hidden="true"><line x1="6" y1="4" x2="6" y2="24" style="stroke:var(--accent);stroke-width:2"></line><circle cx="6" cy="5" r="4.2" style="fill:var(--accent);stroke:#f4f6f9;stroke-width:1.6"></circle></svg></span>
+                <span>Playhead: click or drag on the timeline to scrub</span>
+              </div>
+              <div style="display:flex; align-items:center; gap:12px; min-height:30px; font-size:13px;">
+                <span style="flex:none; width:36px; height:18px; border-radius:6px; background:#1f2a44;"></span>
+                <span>Dark scene block: the scene playing now</span>
+              </div>
+              <div style="display:flex; align-items:center; gap:12px; min-height:30px; font-size:13px;">
+                <span style="flex:none; width:36px; height:18px; border-radius:6px; background:#dfe4ec;"></span>
+                <span>Light scene block: other scenes</span>
+              </div>
+            </div>
+          </div>
+        </sc-if>
+        <div style="height:22px;"></div>
+
+        <div style="display:flex; gap:14px;">
+          <div style="flex:none; width:140px; display:flex; flex-direction:column; gap:8px;">
+            <div style="height:20px;"></div>
+            <div style="height:30px; display:flex; align-items:center; font-size:13px; color:#5d6882;">Scenes</div>
+            <div style="height:36px; display:flex; align-items:center; font-size:13px; color:#5d6882;">Flagged</div>
+            <sc-for list="{{ traces }}" as="tr" hint-placeholder-count="4">
+              <div style="height:52px; display:flex; flex-direction:column; justify-content:center;">
+                <span style="font-size:13px; color:#5d6882;">{{ tr.name }}</span>
+                <span style="font-family:'JetBrains Mono',monospace; font-size:15px; font-weight:500; color:#1b2236;">{{ tr.value }}</span>
+              </div>
+            </sc-for>
+          </div>
+
+          <div style="position:relative; flex:1 1 0; min-width:0; display:flex; flex-direction:column; gap:8px;">
+            <input class="scrub" type="range" min="0" max="240" step="0.1" value="{{ tVal }}" onChange="{{ seek }}" aria-label="Scrub session timeline">
+
+            <div style="position:relative; height:20px;">
+              <sc-for list="{{ ticks }}" as="k" hint-placeholder-count="9">
+                <span style="position:absolute; top:2px; left:{{ k.left }}%; transform:translateX({{ k.shift }}); font-family:'JetBrains Mono',monospace; font-size:11px; color:#5d6882;">{{ k.text }}</span>
+              </sc-for>
+            </div>
+
+            <div style="position:relative; height:30px; border-radius:10px; overflow:hidden; background:#f1f3f7;">
+              <sc-for list="{{ sceneBlocks }}" as="sb" hint-placeholder-count="4">
+                <div style="position:absolute; top:2px; bottom:2px; left:{{ sb.left }}%; width:{{ sb.width }}%; box-sizing:border-box; border-radius:8px; background:{{ sb.bg }}; color:{{ sb.color }}; display:flex; align-items:center; padding:0 10px; font-size:11px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ sb.name }}</div>
+              </sc-for>
+            </div>
+
+            <div style="position:relative; height:36px; pointer-events:none;">
+              <sc-for list="{{ markers }}" as="m" hint-placeholder-count="10">
+                <button aria-label="{{ m.aria }}" onClick="{{ m.pick }}" style="pointer-events:auto; position:absolute; z-index:2; top:2px; bottom:2px; left:{{ m.left }}%; width:{{ m.width }}%; min-width:24px; box-sizing:border-box; border-radius:99px; border:{{ m.border }}; background:{{ m.bg }}; color:{{ m.color }}; box-shadow:{{ m.shadow }}; font-family:'JetBrains Mono',monospace; font-size:12px; font-weight:600; cursor:pointer; padding:0;">{{ m.n }}</button>
+              </sc-for>
+            </div>
+
+            <sc-for list="{{ traces }}" as="tr" hint-placeholder-count="4">
+              <div style="position:relative; height:52px; border-radius:12px; background:#f1f3f7; overflow:hidden;">
+                <sc-for list="{{ tr.bands }}" as="bd" hint-placeholder-count="3">
+                  <div style="position:absolute; top:0; bottom:0; left:{{ bd.left }}%; width:{{ bd.width }}%; background:rgba(212,82,42,0.12);"></div>
+                </sc-for>
+                <svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true" style="position:absolute; inset:0; width:100%; height:100%;">
+                  <path d="{{ tr.area }}" style="fill:{{ tr.fill }};stroke:none"></path>
+                  <polyline points="{{ tr.points }}" style="fill:none;stroke:{{ tr.color }};stroke-width:1.8;vector-effect:non-scaling-stroke"></polyline>
+                </svg>
+              </div>
+            </sc-for>
+
+            <div style="position:absolute; top:0; bottom:0; left:{{ selLeft }}%; width:{{ selWidth }}%; background:color-mix(in srgb, var(--accent) 12%, transparent); border-left:1px solid color-mix(in srgb, var(--accent) 45%, transparent); border-right:1px solid color-mix(in srgb, var(--accent) 45%, transparent); pointer-events:none; z-index:1;"></div>
+            <div style="position:absolute; top:-4px; bottom:-4px; left:{{ playPct }}%; width:2px; margin-left:-1px; background:var(--accent); pointer-events:none; z-index:3;"></div>
+            <div style="position:absolute; top:-6px; left:{{ playPct }}%; width:12px; height:12px; margin-left:-6px; border-radius:50%; background:var(--accent); border:2px solid #ffffff; box-sizing:border-box; pointer-events:none; z-index:3;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom row: progress + model -->
+      <div style="display:flex; flex-wrap:wrap; gap:28px;">
+        <div style="flex:1 1 320px; min-width:0; box-sizing:border-box; display:flex; flex-direction:column; background:#ffffff; border-radius:32px; padding:28px; box-shadow:0 20px 44px rgba(31,42,68,0.07);">
+          <div style="font-size:28px; font-weight:400; letter-spacing:-0.02em; margin-bottom:22px;">Labeling progress</div>
+          <div style="flex:1 1 auto; display:flex; flex-wrap:wrap; align-items:center; gap:24px 32px;">
+            <div style="position:relative; flex:none; width:176px; height:176px;">
+              <svg viewBox="0 0 176 176" width="176" height="176" role="img" aria-label="{{ ringAria }}" style="display:block;">
+                <g transform="rotate(-90 88 88)">
+                  <circle cx="88" cy="88" r="70" style="fill:none; stroke:#e6e9ef; stroke-width:16;"></circle>
+                  <circle cx="88" cy="88" r="70" style="fill:none; stroke:var(--accent); stroke-width:16; stroke-dasharray:{{ dashL }}; stroke-dashoffset:{{ offL }};"></circle>
+                  <circle cx="88" cy="88" r="70" style="fill:none; stroke:#1f2a44; stroke-width:16; stroke-dasharray:{{ dashQ }}; stroke-dashoffset:{{ offQ }};"></circle>
+                </g>
+              </svg>
+              <div style="position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;">
+                <div style="font-size:40px; font-weight:400; letter-spacing:-0.02em; line-height:1;">{{ nDone }}<span style="font-size:22px; color:#5d6882;">/{{ nTotal }}</span></div>
+                <div style="font-size:13px; color:#5d6882; margin-top:6px;">handled</div>
+              </div>
+            </div>
+            <div style="flex:1 1 180px; min-width:0; display:flex; flex-direction:column; gap:10px;">
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:52px; padding:0 20px; border-radius:99px; background:#f4f6f9;">
+                <span style="display:flex; align-items:center; gap:12px; font-size:14px;"><span style="flex:none; width:12px; height:12px; border-radius:50%; background:var(--accent);"></span>Labeled by expert</span>
+                <span style="font-size:22px;">{{ nLabeled }}</span>
+              </div>
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:52px; padding:0 20px; border-radius:99px; background:#f4f6f9;">
+                <span style="display:flex; align-items:center; gap:12px; font-size:14px;"><span style="flex:none; width:12px; height:12px; border-radius:50%; background:#1f2a44;"></span>Queued for interview</span>
+                <span style="font-size:22px;">{{ nQueued }}</span>
+              </div>
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:52px; padding:0 20px; border-radius:99px; background:#f4f6f9;">
+                <span style="display:flex; align-items:center; gap:12px; font-size:14px;"><span style="flex:none; width:12px; height:12px; box-sizing:border-box; border-radius:50%; border:2px solid #8a94ab;"></span>Still to review</span>
+                <span style="font-size:22px;">{{ nPending }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div style="flex:1 1 320px; min-width:0; box-sizing:border-box; border-radius:32px; padding:28px; display:flex; flex-direction:column; justify-content:space-between; gap:20px; background:radial-gradient(circle, rgba(255,255,255,0.6) 1.2px, transparent 1.4px) 0 0 / 11px 11px, #d3d9e4;">
+          <div>
+            <div style="font-size:28px; font-weight:400; letter-spacing:-0.02em;">Baseline model</div>
+            <div style="margin-top:8px; font-size:15px; color:#4a5670;">Illustrative model output for the selected segment, compared with the expert label. Evaluation will use participants held out from training.</div>
+          </div>
+          <div style="background:#ffffff; border-radius:24px; padding:18px 20px;">
+            <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px;">
+              <span style="font-size:14px; font-weight:500;">Segment {{ selN }} · {{ partName }}</span>
+              <span style="font-size:12px; font-weight:600; padding:5px 12px; border-radius:99px; background:{{ heldBg }}; color:{{ heldColor }};">{{ heldText }}</span>
+            </div>
+            <sc-for list="{{ distRows }}" as="r" hint-placeholder-count="4">
+              <div style="display:flex; align-items:center; gap:10px; min-height:30px;">
+                <span style="flex:none; width:96px; font-size:13px; font-weight:{{ r.weight }}; color:#1b2236;">{{ r.name }}</span>
+                <span style="flex:1 1 0; min-width:0; height:10px; border-radius:99px; background:#eef0f4; position:relative; overflow:hidden;"><span style="position:absolute; left:0; top:0; bottom:0; width:{{ r.pct }}%; border-radius:99px; background:{{ r.color }};"></span></span>
+                <span style="flex:none; width:36px; text-align:right; font-family:'JetBrains Mono',monospace; font-size:12px; color:#5d6882;">{{ r.val }}</span>
+                <span style="flex:none; width:10px; height:10px; box-sizing:border-box; border-radius:50%; background:{{ r.markBg }}; border:1.5px solid {{ r.markBorder }};"></span>
+              </div>
+            </sc-for>
+            <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-top:12px; padding-top:12px; border-top:1px solid #e6e9ef;">
+              <span style="font-size:13px; color:#5d6882;">Expert: <span style="color:#1b2236; font-weight:600;">{{ cmpExpert }}</span></span>
+              <span style="font-size:12px; font-weight:600; padding:6px 14px; border-radius:99px; background:{{ cmpBg }}; color:{{ cmpColor }}; border:{{ cmpBorder }};">{{ cmpText }}</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px; margin-top:12px; font-size:12px; color:#5d6882;">
+              <span style="flex:none; width:10px; height:10px; border-radius:50%; background:#1f2a44;"></span>
+              <span>Expert label · illustrative output, not a trained model</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT -->
+    <aside style="flex:1 1 420px; min-width:320px; max-width:560px; display:flex; flex-direction:column; gap:28px;">
+
+      <!-- Flagged segments: dot chart -->
+      <div style="background:#ffffff; border-radius:32px; padding:28px; box-shadow:0 20px 44px rgba(31,42,68,0.07);">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+          <div style="font-size:34px; font-weight:400; letter-spacing:-0.02em;">Flagged segments</div>
+        </div>
+        <div style="margin:10px 0 18px; font-size:15px; color:#5d6882;">Auto-detected moments that deviate from each viewer's baseline. Height shows relative intensity, colour shows status.</div>
+
+        <div style="display:flex; gap:2px;">
+          <sc-for list="{{ cols }}" as="c" hint-placeholder-count="10">
+            <button aria-label="{{ c.aria }}" aria-pressed="{{ c.selected }}" onClick="{{ c.pick }}" style="position:relative; flex:1 1 0; min-width:0; height:280px; padding:0; border:0; background:transparent; cursor:pointer;">
+              <span style="position:absolute; inset:0; border-radius:30px; background:{{ c.pill }}; box-shadow:{{ c.pillShadow }};"></span>
+              <span style="display:{{ c.tipDisplay }}; position:absolute; left:50%; top:{{ c.tipTop }}px; transform:translateX(-50%); white-space:nowrap; background:#1f2a44; color:#ffffff; font-family:'JetBrains Mono',monospace; font-size:11px; font-weight:500; padding:5px 10px; border-radius:99px;">{{ c.tip }}</span>
+              <span style="position:absolute; left:50%; top:{{ c.lineTop }}px; bottom:56px; width:2px; margin-left:-1px; background:#c9cfda;"></span>
+              <span style="position:absolute; left:50%; top:{{ c.dotTop }}px; width:14px; height:14px; margin-left:-7px; border-radius:50%; background:{{ c.dot }}; box-shadow:{{ c.dotRing }};"></span>
+              <span style="position:absolute; left:50%; bottom:0; width:40px; height:40px; margin-left:-20px; border-radius:50%; background:{{ c.circleBg }}; color:{{ c.circleColor }}; display:flex; align-items:center; justify-content:center; font-family:'JetBrains Mono',monospace; font-size:13px; font-weight:500;">{{ c.n }}</span>
+            </button>
+          </sc-for>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; gap:16px 28px; align-items:flex-end; margin-top:22px; padding-top:20px; border-top:1px solid #e6e9ef;">
+          <div style="flex:none;">
+            <div style="font-size:48px; font-weight:400; letter-spacing:-0.03em; line-height:1;">{{ bigValue }}</div>
+            <div style="font-size:14px; color:#5d6882; margin-top:8px; max-width:150px;">{{ bigCaption }}</div>
+          </div>
+          <div style="flex:1 1 200px; min-width:0;">
+            <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+              <sc-for list="{{ selTags }}" as="tg" hint-placeholder-count="2">
+                <span style="font-size:13px; background:#eef0f4; border-radius:99px; padding:7px 14px;">{{ tg }}</span>
+              </sc-for>
+              <span style="font-size:12px; font-weight:600; padding:7px 14px; border-radius:99px; background:{{ selChipBg }}; color:{{ selChipColor }}; border:{{ selChipBorder }};">{{ selStatus }}</span>
+            </div>
+            <div style="font-size:14px; color:#5d6882;">{{ selDesc }}</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Label segment -->
+      <div style="background:#ffffff; border-radius:32px; padding:28px; box-shadow:0 20px 44px rgba(31,42,68,0.07); display:flex; flex-direction:column; gap:20px;">
+        <div>
+          <div style="display:flex; align-items:baseline; justify-content:space-between; gap:10px;">
+            <div style="font-size:28px; font-weight:400; letter-spacing:-0.02em;">Label segment {{ selN }}</div>
+            <div style="font-family:'JetBrains Mono',monospace; font-size:13px; color:#5d6882;">{{ selRange }}</div>
+          </div>
+          <div style="margin-top:6px; font-size:13px; color:#5d6882;">Draft guidance, to be agreed with the expert panel.</div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:8px;">
+          <sc-for list="{{ tiles }}" as="tl" hint-placeholder-count="4">
+            <div style="box-sizing:border-box; padding:10px 12px; border-radius:16px; background:#f4f6f9; border:1.5px solid {{ tl.border }};">
+              <div style="font-size:12px; color:#5d6882;">{{ tl.k }}</div>
+              <div style="font-family:'JetBrains Mono',monospace; font-size:13px; font-weight:500; margin-top:3px;">{{ tl.v }}</div>
+            </div>
+          </sc-for>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <sc-for list="{{ labelBtns }}" as="lb" hint-placeholder-count="4">
+            <button aria-pressed="{{ lb.pressed }}" onClick="{{ lb.pick }}" style="display:flex; align-items:center; gap:14px; min-height:64px; padding:8px 12px 8px 18px; border-radius:99px; border:1.5px solid {{ lb.border }}; background:{{ lb.bg }}; box-shadow:{{ lb.shadow }}; color:#1b2236; text-align:left; cursor:pointer;">
+              <span style="width:14px; height:14px; border-radius:50%; background:{{ lb.color }}; flex:none;"></span>
+              <span style="flex:1 1 0; min-width:0;">
+                <span style="display:block; font-size:15px; font-weight:500;">{{ lb.name }}</span>
+                <span style="display:block; font-size:12.5px; color:#5d6882;">{{ lb.hint }}</span>
+              </span>
+              <span style="flex:none; width:40px; height:40px; border-radius:50%; background:{{ lb.markBg }}; display:flex; align-items:center; justify-content:center;">
+                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="{{ lb.markPath }}" style="fill:none;stroke:{{ lb.markColor }};stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"></path></svg>
+              </span>
+            </button>
+          </sc-for>
+        </div>
+
+        <div>
+          <div style="font-size:13px; color:#5d6882; margin-bottom:8px;">Confidence</div>
+          <div style="display:flex; gap:10px;">
+            <sc-for list="{{ confBtns }}" as="cb" hint-placeholder-count="5">
+              <button aria-pressed="{{ cb.pressed }}" aria-label="{{ cb.aria }}" onClick="{{ cb.pick }}" style="width:48px; height:48px; border-radius:50%; border:0; background:{{ cb.bg }}; color:{{ cb.color }}; font-family:'JetBrains Mono',monospace; font-size:14px; font-weight:500; cursor:pointer;">{{ cb.n }}</button>
+            </sc-for>
+          </div>
+        </div>
+
+        <textarea rows="2" aria-label="Note for this segment" placeholder="Note for this segment (optional)" value="{{ note }}" onChange="{{ setNote }}" style="box-sizing:border-box; width:100%; resize:vertical; border-radius:20px; border:1.5px solid #e0e4eb; background:#f4f6f9; color:#1b2236; font-family:inherit; font-size:14px; padding:14px 18px;"></textarea>
+
+        <div style="display:flex; flex-wrap:wrap; gap:10px;">
+          <button disabled="{{ noDraft }}" onClick="{{ save }}" style="flex:1 1 160px; height:52px; border-radius:99px; border:0; background:#1f2a44; color:#ffffff; font-size:15px; font-weight:500; cursor:pointer; opacity:{{ saveOpacity }};">Save label</button>
+          <button class="hov" onClick="{{ queueInterview }}" style="flex:1 1 160px; height:52px; border-radius:99px; border:1.5px solid #cfd5df; background:#ffffff; color:#1b2236; font-size:15px; font-weight:500; cursor:pointer;">Needs interview</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div aria-live="polite" style="position:absolute; left:50%; bottom:44px; transform:translateX(-50%); pointer-events:none;">
+  <sc-if value="{{ hasToast }}" hint-placeholder-val="{{ false }}">
+    <div style="background:#1f2a44; color:#ffffff; padding:12px 20px; border-radius:99px; font-weight:500; font-size:14px;">{{ toast }}</div>
+  </sc-if>
+</div>
+</div>
+</script>
+
+<script>
+/* Minimal template runtime: {{ holes }}, <sc-if>, <sc-for>, on* handlers, DOM patching.
+   Lets the prototype run as a plain static page (no build step, no dependencies). */
+(function () {
+  var HOLE = /\{\{\s*([^}]+?)\s*\}\}/g;
+  var WHOLE = /^\s*\{\{\s*([^}]+?)\s*\}\}\s*$/;
+  var EVT = { onclick: 'click', onchange: 'input', oninput: 'input' };
+
+  function lookup(scope, path) {
+    path = path.trim();
+    if (path === 'true') return true;
+    if (path === 'false') return false;
+    if (path === 'null') return null;
+    if (/^-?\d+(\.\d+)?$/.test(path)) return parseFloat(path);
+    var parts = path.split('.');
+    var v = scope[parts[0]];
+    for (var i = 1; i < parts.length && v != null; i++) v = v[parts[i]];
+    return v;
+  }
+  function interp(str, scope) {
+    return str.replace(HOLE, function (_, p) {
+      var v = lookup(scope, p);
+      return v == null ? '' : String(v);
+    });
+  }
+
+  function renderChildren(src, scope, out) {
+    var kids = src.childNodes;
+    for (var i = 0; i < kids.length; i++) {
+      var c = kids[i];
+      if (c.nodeType === 3) {
+        out.appendChild(document.createTextNode(interp(c.nodeValue, scope)));
+        continue;
+      }
+      if (c.nodeType !== 1) continue;
+      var tag = c.localName.toLowerCase();
+      if (tag === 'sc-if') {
+        var m = (c.getAttribute('value') || '').match(WHOLE);
+        if (m && lookup(scope, m[1])) renderChildren(c, scope, out);
+        continue;
+      }
+      if (tag === 'sc-for') {
+        var lm = (c.getAttribute('list') || '').match(WHOLE);
+        var list = (lm && lookup(scope, lm[1])) || [];
+        var as = c.getAttribute('as') || 'item';
+        for (var k = 0; k < list.length; k++) {
+          var s = Object.create(scope);
+          s[as] = list[k];
+          s.$index = k;
+          renderChildren(c, s, out);
+        }
+        continue;
+      }
+      var el = document.createElementNS(c.namespaceURI, c.localName);
+      var props = null;
+      for (var a = 0; a < c.attributes.length; a++) {
+        var name = c.attributes[a].name;
+        var val = c.attributes[a].value;
+        if (name.indexOf('hint-') === 0) continue;
+        var wm = val.match(WHOLE);
+        var lname = name.toLowerCase();
+        if (EVT[lname] && wm) {
+          var fn = lookup(scope, wm[1]);
+          if (typeof fn === 'function') {
+            el.__h = el.__h || {};
+            el.__h[EVT[lname]] = fn;
+          }
+        } else if (name === 'value' && wm) {
+          props = props || {};
+          var rv = lookup(scope, wm[1]);
+          props.value = rv == null ? '' : String(rv);
+        } else if (name === 'disabled' && wm) {
+          props = props || {};
+          props.disabled = !!lookup(scope, wm[1]);
+          if (props.disabled) el.setAttribute('disabled', '');
+        } else if (wm) {
+          var raw = lookup(scope, wm[1]);
+          if (name.indexOf('aria-') === 0) el.setAttribute(name, String(raw));
+          else if (raw !== false && raw != null) el.setAttribute(name, String(raw));
+        } else {
+          el.setAttribute(name, interp(val, scope));
+        }
+      }
+      if (props) {
+        el.__p = props;
+        for (var key in props) if (key === 'value') el.value = props[key];
+      }
+      renderChildren(c, scope, el);
+      out.appendChild(el);
+    }
+  }
+
+  function sameType(a, b) {
+    if (a.nodeType !== b.nodeType) return false;
+    if (a.nodeType === 1) return a.localName === b.localName && a.namespaceURI === b.namespaceURI;
+    return true;
+  }
+  function patchChildren(oldP, newP) {
+    var nc = Array.prototype.slice.call(newP.childNodes);
+    for (var i = 0; i < nc.length; i++) {
+      var o = oldP.childNodes[i];
+      var n = nc[i];
+      if (!o) oldP.appendChild(n);
+      else if (!sameType(o, n)) oldP.replaceChild(n, o);
+      else if (n.nodeType === 3) { if (o.nodeValue !== n.nodeValue) o.nodeValue = n.nodeValue; }
+      else patchEl(o, n);
+    }
+    while (oldP.childNodes.length > nc.length) oldP.removeChild(oldP.lastChild);
+  }
+  function patchEl(o, n) {
+    var i, a;
+    for (i = o.attributes.length - 1; i >= 0; i--) {
+      a = o.attributes[i];
+      if (!n.hasAttribute(a.name)) o.removeAttribute(a.name);
+    }
+    for (i = 0; i < n.attributes.length; i++) {
+      a = n.attributes[i];
+      if (o.getAttribute(a.name) !== a.value) o.setAttribute(a.name, a.value);
+    }
+    o.__h = n.__h;
+    o.__p = n.__p;
+    var p = n.__p;
+    if (p) {
+      for (var k in p) {
+        if (o[k] !== p[k]) o[k] = p[k];
+      }
+    }
+    patchChildren(o, n);
+  }
+
+  window.DCLogic = class DCLogic {
+    constructor(props) { this.props = props || {}; }
+    setState(p) {
+      var next = typeof p === 'function' ? p(this.state) : p;
+      this.state = Object.assign({}, this.state, next);
+      this.forceUpdate();
+    }
+    forceUpdate() {
+      var self = this;
+      if (self._raf) return;
+      self._raf = requestAnimationFrame(function () {
+        self._raf = 0;
+        if (self._render) self._render();
+      });
+    }
+  };
+
+  window.DCMount = function (Comp, templateHtml, rootEl, props) {
+    var doc = new DOMParser().parseFromString('<body>' + templateHtml + '</body>', 'text/html');
+    var tpl = doc.body;
+    var inst = new Comp(props);
+    var mounted = false;
+    inst._render = function () {
+      var frag = document.createDocumentFragment();
+      renderChildren(tpl, inst.renderVals(), frag);
+      if (!mounted) rootEl.appendChild(frag);
+      else patchChildren(rootEl, frag);
+    };
+    ['click', 'input'].forEach(function (type) {
+      rootEl.addEventListener(type, function (e) {
+        var n = e.target;
+        while (n && n !== rootEl.parentNode) {
+          if (n.__h && n.__h[type]) n.__h[type].call(n, e);
+          n = n.parentNode;
+        }
+      });
+    });
+    inst._render();
+    mounted = true;
+    if (inst.componentDidMount) inst.componentDidMount();
+    return inst;
+  };
+})();
+
+</script>
+
+<script>
+const D = 240;
+const SCENES = [
+  { id: 1, name: 'Calm open', start: 0, end: 55, c1: '#0f4c75', c2: '#3282b8' },
+  { id: 2, name: 'Build-up', start: 55, end: 120, c1: '#0a2a4a', c2: '#14507a' },
+  { id: 3, name: 'Peak moment', start: 120, end: 185, c1: '#1b0f38', c2: '#6a2a7a' },
+  { id: 4, name: 'Resolution', start: 185, end: 240, c1: '#0f3d52', c2: '#3aa59d' }
+];
+const LABELS = [
+  { id: 'interest', name: 'Interest', color: '#6c93d1', hint: 'Attention held on the scene, leaning in or still focus' },
+  { id: 'startle', name: 'Startle / fear', color: '#e0603a', hint: 'Sudden jerk, freeze or pulse spike right after a scene event' },
+  { id: 'neutral', name: 'Neutral', color: '#a9b1c2', hint: 'No notable change from the viewer\'s baseline' },
+  { id: 'discomfort', name: 'Discomfort', color: '#a79ce6', hint: 'Turning away, shifting or tension that builds over time' }
+];
+const LAB = {};
+LABELS.forEach((l) => { LAB[l.id] = l; });
+const SEGS = [
+  { id: 1, t: 28, d: 6, trigger: 'Body motion', sig: ['motion'] },
+  { id: 2, t: 61, d: 6, trigger: 'Pulse spike', sig: ['hr'] },
+  { id: 3, t: 84, d: 5, trigger: 'Head turn', sig: ['yaw'] },
+  { id: 4, t: 97, d: 8, trigger: 'Skin conductance rise', sig: ['gsr'] },
+  { id: 5, t: 126, d: 7, trigger: 'Pulse + skin conductance', sig: ['hr', 'gsr'] },
+  { id: 6, t: 143, d: 5, trigger: 'Body motion', sig: ['motion'] },
+  { id: 7, t: 151, d: 6, trigger: 'Head turn', sig: ['yaw'] },
+  { id: 8, t: 171, d: 8, trigger: 'Pulse spike', sig: ['hr'] },
+  { id: 9, t: 199, d: 6, trigger: 'Body motion', sig: ['motion'] },
+  { id: 10, t: 224, d: 5, trigger: 'Skin conductance rise', sig: ['gsr'] }
+];
+// p = probabilities in LABELS order: interest, startle, neutral, discomfort (illustrative)
+const MODEL = {
+  1: { p: [0.64, 0.12, 0.16, 0.08], who: 'P03', held: false },
+  2: { p: [0.14, 0.58, 0.18, 0.10], who: 'P03', held: false },
+  3: { p: [0.20, 0.15, 0.51, 0.14], who: 'P03', held: false },
+  4: { p: [0.18, 0.12, 0.23, 0.47], who: 'P03', held: false },
+  5: { p: [0.09, 0.72, 0.07, 0.12], who: 'P03', held: false },
+  6: { p: [0.55, 0.13, 0.20, 0.12], who: 'P03', held: false },
+  7: { p: [0.19, 0.17, 0.49, 0.15], who: 'P08', held: true },
+  8: { p: [0.10, 0.66, 0.11, 0.13], who: 'P08', held: true },
+  9: { p: [0.53, 0.11, 0.19, 0.17], who: 'P08', held: true },
+  10: { p: [0.17, 0.14, 0.25, 0.44], who: 'P08', held: true }
+};
+const TRACKS = [
+  { key: 'hr', name: 'Pulse', color: '#d4522a', fill: 'rgba(212,82,42,0.12)', lo: 62, hi: 92 },
+  { key: 'gsr', name: 'Skin conductance', color: '#5f86c4', fill: 'rgba(95,134,196,0.14)', lo: 3.4, hi: 6.6 },
+  { key: 'motion', name: 'Body motion', color: '#1f2a44', fill: 'rgba(31,42,68,0.10)', lo: 0, hi: 0.95 },
+  { key: 'yaw', name: 'Head orientation', color: '#7b86a3', fill: 'rgba(123,134,163,0.16)', lo: -45, hi: 45 }
+];
+const LM = [[-9,-9],[-4,-10],[4,-10],[9,-9],[-8,-4],[8,-4],[0,0],[0,4],[-6,10],[0,12],[6,10],[-14,6],[14,6],[-10,15],[10,15],[0,19]];
+
+function at(arr, x) {
+  const i = Math.max(0, Math.min(D, x));
+  const a = Math.floor(i);
+  const b = Math.min(D, a + 1);
+  return arr[a] + (arr[b] - arr[a]) * (i - a);
+}
+function fmt(x) {
+  const m = Math.floor(x / 60);
+  const s = Math.floor(x % 60);
+  return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+}
+
+class Component extends DCLogic {
+  state = {
+    t: 152, playing: false, speed: 1, sel: 7, draft: null, conf: 3, legendOpen: false,
+    ov: { pose: true, face: true, gaze: true }, notes: {}, toast: '',
+    seg: {
+      1: { status: 'labeled', label: 'interest', conf: 4 },
+      2: { status: 'pending' },
+      3: { status: 'pending' },
+      4: { status: 'labeled', label: 'neutral', conf: 3 },
+      5: { status: 'labeled', label: 'startle', conf: 5 },
+      6: { status: 'interview', label: null, conf: 3 },
+      7: { status: 'pending' },
+      8: { status: 'pending' },
+      9: { status: 'labeled', label: 'discomfort', conf: 3 },
+      10: { status: 'pending' }
+    }
+  };
+
+  componentDidMount() {
+    this._timer = setInterval(() => this.tick(), 100);
+  }
+  componentWillUnmount() {
+    clearInterval(this._timer);
+    clearTimeout(this._tt);
+  }
+  tick() {
+    const s = this.state;
+    if (!s.playing) return;
+    const n = s.t + 0.1 * s.speed;
+    if (n >= D) this.setState({ t: D, playing: false });
+    else this.setState({ t: n });
+  }
+  makeData() {
+    let seed = 1337;
+    const rnd = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
+    const arr = { hr: [], gsr: [], motion: [], yaw: [] };
+    for (let i = 0; i <= D; i++) {
+      let h = 71 + 2.5 * Math.sin(i / 11) + (rnd() - 0.5) * 1.6;
+      let g = 3.9 + 0.25 * Math.sin(i / 17) + (rnd() - 0.5) * 0.1;
+      let m = 0.07 + rnd() * 0.06;
+      let y = 4 * Math.sin(i / 13) + (rnd() - 0.5) * 3;
+      SEGS.forEach((sg, k) => {
+        const c = sg.t + sg.d / 2;
+        const b = Math.exp(-Math.pow((i - c) / (sg.d * 0.45), 2));
+        const bg = Math.exp(-Math.pow((i - (c + 2)) / (sg.d * 0.8), 2));
+        const dir = k % 2 === 0 ? 1 : -1;
+        h += (sg.sig.indexOf('hr') >= 0 ? 16 : 2) * b;
+        g += (sg.sig.indexOf('gsr') >= 0 ? 2.2 : 0.15) * bg;
+        m += (sg.sig.indexOf('motion') >= 0 ? 0.7 : 0.05) * b;
+        y += (sg.sig.indexOf('yaw') >= 0 ? 34 : 2) * dir * b;
+      });
+      arr.hr.push(h); arr.gsr.push(g); arr.motion.push(m); arr.yaw.push(y);
+    }
+    const paths = {};
+    TRACKS.forEach((tk) => {
+      const pts = arr[tk.key].map((v, i) => {
+        const y = 94 - ((v - tk.lo) / (tk.hi - tk.lo)) * 86;
+        return (i / D * 1000).toFixed(1) + ',' + Math.max(4, Math.min(96, y)).toFixed(1);
+      });
+      paths[tk.key] = { points: pts.join(' '), area: 'M0,100 L' + pts.join(' L') + ' L1000,100 Z' };
+    });
+    const stats = {};
+    SEGS.forEach((sg) => {
+      const lo = Math.max(0, Math.floor(sg.t - 2));
+      const hi = Math.min(D, Math.ceil(sg.t + sg.d + 2));
+      const w = (a) => a.slice(lo, hi + 1);
+      const span = (a) => Math.max.apply(null, w(a)) - Math.min.apply(null, w(a));
+      const s = {
+        dh: span(arr.hr), dg: span(arr.gsr),
+        pm: Math.max.apply(null, w(arr.motion)),
+        py: Math.max.apply(null, w(arr.yaw).map((v) => Math.abs(v)))
+      };
+      s.inten = Math.max(0.3, Math.min(1, Math.max(s.dh / 28, s.dg / 3.2, s.pm / 0.9, s.py / 38)));
+      stats[sg.id] = s;
+    });
+    return { arr: arr, paths: paths, stats: stats };
+  }
+
+  selectSeg(id) {
+    const sg = SEGS.filter((x) => x.id === id)[0];
+    const ss = this.state.seg[id];
+    this.setState({ sel: id, t: Math.max(0, sg.t - 2), draft: ss.label || null, conf: ss.conf || 3 });
+  }
+  show(msg) {
+    this.setState({ toast: msg });
+    clearTimeout(this._tt);
+    this._tt = setTimeout(() => this.setState({ toast: '' }), 2600);
+  }
+  commit(status) {
+    const st = this.state;
+    const id = st.sel;
+    const seg = Object.assign({}, st.seg);
+    seg[id] = { status: status, label: st.draft, conf: st.conf };
+    let next = null;
+    for (let k = 1; k <= SEGS.length; k++) {
+      const cand = SEGS[(id - 1 + k) % SEGS.length];
+      if (seg[cand.id].status === 'pending') { next = cand; break; }
+    }
+    const lab = st.draft ? LAB[st.draft].name : 'no label';
+    const msg = status === 'labeled' ? 'Segment ' + id + ' labeled · ' + lab : 'Segment ' + id + ' queued for interview';
+    if (next) {
+      this.setState({ seg: seg, sel: next.id, t: Math.max(0, next.t - 2), draft: null, conf: 3 });
+    } else {
+      this.setState({ seg: seg });
+    }
+    this.show(msg);
+  }
+
+  renderVals() {
+    const d = this._d || (this._d = this.makeData());
+    const st = this.state;
+    const t = st.t;
+    const pct = (x) => x / D * 100;
+    const sel = SEGS.filter((x) => x.id === st.sel)[0];
+    const NAVY = '#1f2a44';
+
+    let nLabeled = 0; let nQueued = 0;
+    SEGS.forEach((sg) => {
+      const s = st.seg[sg.id].status;
+      if (s === 'labeled') nLabeled++;
+      if (s === 'interview') nQueued++;
+    });
+
+    let scene = SCENES[0];
+    SCENES.forEach((sc) => { if (t >= sc.start && t < sc.end) scene = sc; });
+    if (t >= D) scene = SCENES[3];
+    const blobs = [0, 1, 2, 3].map((i) => ({
+      left: ((i * 27 + t * (2 + i)) % 120) - 10,
+      top: 18 + i * 16 + 6 * Math.sin(t / 3 + i),
+      size: 110 + i * 36
+    }));
+
+    let act = null;
+    SEGS.forEach((sg) => { if (t >= sg.t && t <= sg.t + sg.d) act = sg; });
+
+    const yaw = at(d.arr.yaw, t);
+    const hr = at(d.arr.hr, t);
+    const mo = at(d.arr.motion, t);
+    const cx = 160 + yaw * 0.8;
+    const cosv = Math.cos(yaw * Math.PI / 180 * 0.9);
+    const landmarks = LM.map((p) => ({ x: (cx + p[0] * cosv + yaw * 0.25).toFixed(1), y: (80 + p[1]).toFixed(1) }));
+    const shake = (Math.sin(t * 23) * mo * 2.5).toFixed(2);
+    const beat = (0.5 + 0.5 * Math.abs(Math.sin(t * Math.PI * hr / 60))).toFixed(2);
+
+    const ticks = [];
+    for (let s = 0; s <= D; s += 30) {
+      ticks.push({ left: pct(s), text: fmt(s), shift: s === 0 ? '0%' : (s === D ? '-100%' : '-50%') });
+    }
+    const sceneBlocks = SCENES.map((sc) => ({
+      left: pct(sc.start), width: pct(sc.end - sc.start),
+      bg: sc.id === scene.id ? NAVY : '#dfe4ec',
+      color: sc.id === scene.id ? '#ffffff' : '#1b2236',
+      name: sc.id + ' · ' + sc.name
+    }));
+    const markers = SEGS.map((sg) => {
+      const ss = st.seg[sg.id];
+      const isSel = st.sel === sg.id;
+      let bg = '#ffffff'; let border = '1.5px dashed #c94a22'; let color = '#c94a22';
+      if (ss.status === 'labeled') { bg = LAB[ss.label].color; border = '1.5px solid ' + LAB[ss.label].color; color = NAVY; }
+      if (ss.status === 'interview') { bg = NAVY; border = '1.5px solid ' + NAVY; color = '#ffffff'; }
+      return {
+        n: sg.id, left: pct(sg.t), width: pct(sg.d), bg: bg, border: border, color: color,
+        shadow: isSel ? '0 0 0 2px #ffffff, 0 0 0 4px var(--accent)' : 'none',
+        aria: 'Segment ' + sg.id + ', ' + fmt(sg.t) + ' to ' + fmt(sg.t + sg.d) + ', ' + sg.trigger,
+        pick: () => this.selectSeg(sg.id)
+      };
+    });
+    const fmtVal = {
+      hr: (v) => Math.round(v) + ' bpm',
+      gsr: (v) => v.toFixed(1) + ' µS',
+      motion: (v) => v.toFixed(2),
+      yaw: (v) => Math.round(v) + '°'
+    };
+    const traces = TRACKS.map((tk) => ({
+      name: tk.name, color: tk.color, fill: tk.fill,
+      value: fmtVal[tk.key](at(d.arr[tk.key], t)),
+      points: d.paths[tk.key].points, area: d.paths[tk.key].area,
+      bands: SEGS.filter((sg) => sg.sig.indexOf(tk.key) >= 0).map((sg) => ({ left: pct(sg.t), width: pct(sg.d) }))
+    }));
+
+    // dot chart
+    const cols = SEGS.map((sg) => {
+      const ss = st.seg[sg.id];
+      const isSel = st.sel === sg.id;
+      const s = d.stats[sg.id];
+      const dotTop = Math.round(64 + (1 - s.inten) * 130);
+      let dot = '#8aa5d1';
+      if (ss.status === 'labeled') dot = LAB[ss.label].color;
+      if (ss.status === 'interview') dot = NAVY;
+      return {
+        n: sg.id, selected: isSel,
+        aria: 'Segment ' + sg.id + ', ' + fmt(sg.t) + ' to ' + fmt(sg.t + sg.d) + ', ' + sg.trigger,
+        pick: () => this.selectSeg(sg.id),
+        dotTop: dotTop, lineTop: dotTop + 7, tipTop: dotTop - 40, tip: fmt(sg.t), tipDisplay: isSel ? 'block' : 'none',
+        dot: dot, dotRing: isSel ? '0 0 0 4px #ffffff, 0 0 0 5px #c9cfda' : 'none',
+        pill: isSel ? 'linear-gradient(180deg,#ffffff,#eceff5)' : 'transparent',
+        pillShadow: isSel ? '0 10px 24px rgba(31,42,68,0.10)' : 'none',
+        circleBg: isSel ? NAVY : '#d5dae4', circleColor: isSel ? '#ffffff' : '#1b2236'
+      };
+    });
+
+    // selected segment
+    const ss0 = st.seg[sel.id];
+    const s0 = d.stats[sel.id];
+    const sceneOf = SCENES.filter((sc) => sel.t >= sc.start && sel.t < sc.end)[0] || SCENES[0];
+    const firstSig = sel.sig[0];
+    const bigMap = {
+      hr: ['+' + Math.round(s0.dh) + ' bpm', 'Pulse rise in this segment'],
+      gsr: ['+' + s0.dg.toFixed(1) + ' µS', 'Skin conductance rise'],
+      motion: [s0.pm.toFixed(2), 'Peak body motion index'],
+      yaw: [Math.round(s0.py) + '°', 'Peak head turn']
+    };
+    let selStatus = 'Needs label'; let selChipBg = 'transparent'; let selChipColor = '#c94a22'; let selChipBorder = '1.5px dashed #c94a22';
+    if (ss0.status === 'labeled') { selStatus = LAB[ss0.label].name; selChipBg = LAB[ss0.label].color; selChipColor = NAVY; selChipBorder = '1.5px solid ' + LAB[ss0.label].color; }
+    if (ss0.status === 'interview') { selStatus = 'Interview queued'; selChipBg = NAVY; selChipColor = '#ffffff'; selChipBorder = '1.5px solid ' + NAVY; }
+
+    const hot = (k) => sel.sig.indexOf(k) >= 0;
+    const tiles = [
+      { k: 'Pulse', v: '+' + Math.round(s0.dh) + ' bpm', border: hot('hr') ? 'var(--accent)' : 'transparent' },
+      { k: 'Skin cond.', v: '+' + s0.dg.toFixed(1) + ' µS', border: hot('gsr') ? 'var(--accent)' : 'transparent' },
+      { k: 'Motion', v: s0.pm.toFixed(2), border: hot('motion') ? 'var(--accent)' : 'transparent' },
+      { k: 'Head turn', v: Math.round(s0.py) + '°', border: hot('yaw') ? 'var(--accent)' : 'transparent' }
+    ];
+    const labelBtns = LABELS.map((l) => {
+      const on = st.draft === l.id;
+      return {
+        name: l.name, color: l.color, hint: l.hint, pressed: on,
+        border: on ? NAVY : '#e0e4eb', bg: on ? '#ffffff' : '#f4f6f9',
+        shadow: on ? '0 10px 24px rgba(31,42,68,0.10)' : 'none',
+        markBg: on ? NAVY : '#ffffff',
+        markPath: on ? 'M3.5 8.5 6.5 11.5 12.5 4.5' : 'M8 3.5v9M3.5 8h9',
+        markColor: on ? '#ffffff' : NAVY,
+        pick: () => this.setState({ draft: l.id })
+      };
+    });
+    const confBtns = [1, 2, 3, 4, 5].map((n) => {
+      const on = st.conf === n;
+      return { n: n, pressed: on, aria: 'Confidence ' + n + ' of 5', bg: on ? NAVY : '#eef0f4', color: on ? '#ffffff' : '#1b2236', pick: () => this.setState({ conf: n }) };
+    });
+    const mod = MODEL[sel.id];
+    let topI = 0;
+    mod.p.forEach((v, i) => { if (v > mod.p[topI]) topI = i; });
+    const expertId = ss0.status === 'labeled' ? ss0.label : null;
+    const distRows = LABELS.map((l, i) => ({
+      name: l.name, color: l.color, pct: Math.round(mod.p[i] * 100), val: mod.p[i].toFixed(2),
+      weight: i === topI ? 600 : 400,
+      markBg: expertId === l.id ? NAVY : 'transparent',
+      markBorder: expertId === l.id ? NAVY : 'transparent'
+    }));
+    let cmpExpert = 'not labeled yet'; let cmpText = 'Awaiting expert'; let cmpBg = 'transparent'; let cmpColor = '#5d6882'; let cmpBorder = '1.5px dashed #9aa4b8';
+    if (ss0.status === 'interview') { cmpExpert = 'queued for interview'; cmpText = 'Awaiting interview'; }
+    if (expertId) {
+      cmpExpert = LAB[expertId].name;
+      if (expertId === LABELS[topI].id) { cmpText = 'Model agrees'; cmpBg = NAVY; cmpColor = '#ffffff'; cmpBorder = '1.5px solid ' + NAVY; }
+      else { cmpText = 'Model differs'; cmpBg = '#ffffff'; cmpColor = '#c94a22'; cmpBorder = '1.5px solid #c94a22'; }
+    }
+    const notes = st.notes;
+    const mkTicks = (n, color) => SEGS.map((sg, i) => ({ bg: i < n ? color : '#dde1e9' }));
+    const nDone = nLabeled + nQueued;
+
+    return {
+      accent: this.props.accent ?? '#d4522a',
+      nTotal: SEGS.length, nLabeled: nLabeled, nQueued: nQueued, nDone: nDone,
+      tickFlagged: SEGS.map(() => ({ bg: '#9aa4b8' })),
+      tickLabeled: mkTicks(nLabeled, '#d4522a'),
+      tickQueued: mkTicks(nQueued, NAVY),
+      scene: { id: scene.id, name: scene.name, bg: 'linear-gradient(160deg,' + scene.c1 + ',' + scene.c2 + ')' },
+      blobs: blobs,
+      hasActive: !!act, activeText: act ? 'Flagged · Segment ' + act.id : '',
+      timeStr: fmt(t), durStr: fmt(D), tVal: t.toFixed(1),
+      shake: shake, beat: beat, hrNow: Math.round(hr),
+      head: { cx: cx.toFixed(1), gx: (cx + yaw * 2.4).toFixed(1) },
+      landmarks: landmarks,
+      ovPose: st.ov.pose, ovFace: st.ov.face, ovGaze: st.ov.gaze,
+      overlays: [['pose', 'Pose'], ['face', 'Face points'], ['gaze', 'Gaze (approx.)']].map((o) => {
+        const on = st.ov[o[0]];
+        return {
+          name: o[1], pressed: on, bg: on ? NAVY : '#eef0f4', color: on ? '#ffffff' : '#1b2236',
+          toggle: () => this.setState({ ov: Object.assign({}, st.ov, { [o[0]]: !on }) })
+        };
+      }),
+      isPlaying: st.playing, isPaused: !st.playing,
+      togglePlay: () => { if (!st.playing && st.t >= D) this.setState({ t: 0, playing: true }); else this.setState({ playing: !st.playing }); },
+      speeds: [1, 2, 4].map((n) => ({ label: n + '×', pressed: st.speed === n, bg: st.speed === n ? NAVY : 'transparent', color: st.speed === n ? '#ffffff' : '#1b2236', pick: () => this.setState({ speed: n }) })),
+      prevFlag: () => {
+        const c = SEGS.filter((s) => s.t - 2 < t - 1.5);
+        this.selectSeg((c.length ? c[c.length - 1] : SEGS[SEGS.length - 1]).id);
+      },
+      nextFlag: () => {
+        const c = SEGS.filter((s) => s.t - 2 > t + 0.2);
+        this.selectSeg((c.length ? c[0] : SEGS[0]).id);
+      },
+      seek: (e) => this.setState({ t: parseFloat(e.target.value) }),
+      legend: LABELS,
+      ticks: ticks, sceneBlocks: sceneBlocks, markers: markers, traces: traces,
+      selLeft: pct(sel.t), selWidth: pct(sel.d), playPct: pct(t),
+      cols: cols,
+      bigValue: bigMap[firstSig][0], bigCaption: bigMap[firstSig][1],
+      selTags: [sel.trigger, 'Scene ' + sceneOf.id + ' · ' + sceneOf.name],
+      selStatus: selStatus, selChipBg: selChipBg, selChipColor: selChipColor, selChipBorder: selChipBorder,
+      selDesc: 'Auto-flagged at ' + fmt(sel.t) + ' from ' + sel.trigger.toLowerCase() + '. Review the clip and confirm the expert label.',
+      selN: sel.id, selRange: fmt(sel.t) + '–' + fmt(sel.t + sel.d),
+      tiles: tiles, labelBtns: labelBtns, confBtns: confBtns,
+      note: notes[sel.id] || '',
+      setNote: (e) => this.setState({ notes: Object.assign({}, notes, { [sel.id]: e.target.value }) }),
+      noDraft: !st.draft, saveOpacity: st.draft ? 1 : 0.45,
+      save: () => { if (st.draft) this.commit('labeled'); },
+      queueInterview: () => this.commit('interview'),
+      distRows: distRows, cmpExpert: cmpExpert, cmpText: cmpText, cmpBg: cmpBg, cmpColor: cmpColor, cmpBorder: cmpBorder,
+      partName: 'Participant ' + mod.who,
+      heldText: mod.held ? 'Held-out participant' : 'Training participant',
+      heldBg: mod.held ? NAVY : '#eef0f4', heldColor: mod.held ? '#ffffff' : '#1b2236',
+      exportLabels: () => this.show('Labels exported (demo): ' + nDone + ' of ' + SEGS.length + ' segments'),
+      nPending: SEGS.length - nDone,
+      ringAria: nDone + ' of ' + SEGS.length + ' segments handled: ' + nLabeled + ' labeled, ' + nQueued + ' queued for interview',
+      dashL: Math.max(0, nLabeled / SEGS.length * 439.82 - 6).toFixed(1) + 'px 439.8px',
+      offL: '0px',
+      dashQ: Math.max(0, nQueued / SEGS.length * 439.82 - 6).toFixed(1) + 'px 439.8px',
+      offQ: '-' + (nLabeled / SEGS.length * 439.82).toFixed(1) + 'px',
+      legendOpen: st.legendOpen, chevRot: st.legendOpen ? 180 : 0,
+      toggleLegend: () => this.setState({ legendOpen: !st.legendOpen }),
+      legendSignals: TRACKS.map((tk) => ({
+        name: tk.name, color: tk.color,
+        desc: ({ hr: 'beats per minute', gsr: 'skin sweat response, µS', motion: 'body movement index', yaw: 'degrees away from facing forward' })[tk.key]
+      })),
+      hasToast: !!st.toast, toast: st.toast
+    };
+  }
+}
+</script>
+
+<script>
+DCMount(Component, document.getElementById('tpl').textContent, document.getElementById('app'), {});
+</script>
+</body>
+</html>
